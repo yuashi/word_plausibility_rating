@@ -39,16 +39,35 @@ class RobertaForPlausibilityRegression(nn.Module):
         )
 # ==========================================
 
-def format_roberta_input(sample, tokenizer):
-    """Serializes the JSON fields into a single text string."""
-    precontext = sample.get("precontext", "")
-    sentence = sample.get("sentence", "")
-    ending = sample.get("ending", "")
-    meaning = sample.get("judged_meaning", "")
-    example = sample.get("example_sentence", "")
+# def format_roberta_input(sample, tokenizer):
+#     """Serializes the JSON fields into a single text string."""
+#     precontext = sample.get("precontext", "")
+#     sentence = sample.get("sentence", "")
+#     ending = sample.get("ending", "")
+#     meaning = sample.get("judged_meaning", "")
+#     example = sample.get("example_sentence", "")
     
+#     sep = tokenizer.sep_token
+#     return f"{precontext} {sep} {sentence} {sep} {ending} {sep} {meaning}: {example}"
+
+def format_roberta_input(sample, tokenizer):
+    """Convert a data row into a single string for model input.
+
+    Format: <story> [SEP] <sense definition>: <example sentence>
+    """
+    precontext = sample.get("precontext", "")
+    sentence   = sample.get("sentence", "")
+    ending     = sample.get("ending", "") if sample.get("ending", "") else ""
+    sense_def  = sample.get("judged_meaning", "")
+    example    = sample.get("example_sentence", "")
+
+    story_parts = [precontext, sentence]
+    if ending:
+        story_parts.append(ending)
+    story = ' '.join(story_parts)
     sep = tokenizer.sep_token
-    return f"{precontext} {sep} {sentence} {sep} {ending} {sep} {meaning}: {example}"
+    sense_info = f"{sense_def}: {example}"
+    return f"{story} [SEP] {sense_info}"
 
 def main():
     if len(sys.argv) < 3:

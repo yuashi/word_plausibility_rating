@@ -39,35 +39,31 @@ class RobertaForPlausibilityRegression(nn.Module):
         )
 # ==========================================
 
-# def format_roberta_input(sample, tokenizer):
-#     """Serializes the JSON fields into a single text string."""
-#     precontext = sample.get("precontext", "")
-#     sentence = sample.get("sentence", "")
-#     ending = sample.get("ending", "")
-#     meaning = sample.get("judged_meaning", "")
-#     example = sample.get("example_sentence", "")
-    
-#     sep = tokenizer.sep_token
-#     return f"{precontext} {sep} {sentence} {sep} {ending} {sep} {meaning}: {example}"
-
 def format_roberta_input(sample, tokenizer):
     """Convert a data row into a single string for model input.
 
-    Format: <story> [SEP] <sense definition>: <example sentence>
+    Format (matches training code exactly):
+    precontext [SEP] sentence [SEP] ending [SEP] judged_meaning : example_sentence
     """
-    precontext = sample.get("precontext", "")
-    sentence   = sample.get("sentence", "")
-    ending     = sample.get("ending", "") if sample.get("ending", "") else ""
-    sense_def  = sample.get("judged_meaning", "")
-    example    = sample.get("example_sentence", "")
+    precontext = str(sample.get("precontext", "")).strip()
+    sentence = str(sample.get("sentence", "")).strip()
+    ending = str(sample.get("ending", "")).strip()
+    judged_meaning = str(sample.get("judged_meaning", "")).strip()
+    example_sentence = str(sample.get("example_sentence", "")).strip()
 
-    story_parts = [precontext, sentence]
-    if ending:
-        story_parts.append(ending)
-    story = ' '.join(story_parts)
-    sep = tokenizer.sep_token
-    sense_info = f"{sense_def}: {example}"
-    return f"{story} [SEP] {sense_info}"
+    text = (
+        precontext
+        + " [SEP] "
+        + sentence
+        + " [SEP] "
+        + ending
+        + " [SEP] "
+        + judged_meaning
+        + " : "
+        + example_sentence
+    )
+
+    return text
 
 def main():
     if len(sys.argv) < 3:
@@ -106,7 +102,7 @@ def main():
     with open(output_path, "w", encoding="utf-8") as f_out:
         for sample_id, sample in data.items():
             text = format_roberta_input(sample, tokenizer)
-            inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=512).to(device)
+            inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=256).to(device)
             
             with torch.no_grad():
                 outputs = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"])

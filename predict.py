@@ -8,8 +8,7 @@ from transformers.modeling_outputs import SequenceClassifierOutput
 from safetensors.torch import load_file
 
 
-# CUSTOM MODEL ARCHITECTURE 
-# ==========================================
+################# CUSTOM MODEL ARCHITECTURE #################
 class RobertaForPlausibilityRegression(nn.Module):
     def __init__(self, model_name="roberta-base"):
         super().__init__()
@@ -37,12 +36,12 @@ class RobertaForPlausibilityRegression(nn.Module):
             loss=None,
             logits=predictions.unsqueeze(-1)
         )
-# ==========================================
 
+
+############# FORMATTING INPUTS FOR ROBERTA #############
 def format_roberta_input(sample, tokenizer):
-    """Convert a data row into a single string for model input.
-
-    Format (matches training code exactly):
+    """
+    Format:
     precontext [SEP] sentence [SEP] ending [SEP] judged_meaning : example_sentence
     """
     precontext = str(sample.get("precontext", "")).strip()
@@ -65,6 +64,8 @@ def format_roberta_input(sample, tokenizer):
 
     return text
 
+
+############ MAIN PIPELINE ###################
 def main():
     if len(sys.argv) < 3:
         print("Usage: python predict.py <input_json> <output_jsonl>")
@@ -73,7 +74,7 @@ def main():
     input_path = sys.argv[1]
     output_path = sys.argv[2]
     
-    # Fetch the checkpoints
+    # Fetching the checkpoints
     ckpt_path = Path(__file__).parent / "checkpoints" / "roberta-finetuned"
     
     print("Loading Tokenizer...")
@@ -82,7 +83,7 @@ def main():
     print("Building Custom RoBERTa Architecture...")
     model = RobertaForPlausibilityRegression(model_name="roberta-base")
     
-    # Load the specific weights into the custom class
+    # Loading the specific weights into the custom class
     weights_path = ckpt_path / "model.safetensors"
     print(f"Loading weights from {weights_path}...")
     
@@ -94,7 +95,7 @@ def main():
     model.to(device)
     model.eval()
     
-    # Load Input Data
+    # Loading Input Data
     with open(input_path, "r", encoding="utf-8") as f:
         data = json.load(f)
         
@@ -107,15 +108,16 @@ def main():
             with torch.no_grad():
                 outputs = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"])
                 
-            # Extract the scaled score (already between 1 and 5)
+            # Extracting the scaled score (already between 1 and 5)
             raw_score = outputs.logits.squeeze().item()
             
-            # Round to nearest integer
+            # Rounding to the nearest integer
             prediction = int(round(raw_score))
             
             f_out.write(json.dumps({"id": str(sample_id), "prediction": prediction}) + "\n")
 
     print(f"Predictions successfully saved to {output_path}")
+
 
 if __name__ == "__main__":
     main()

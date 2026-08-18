@@ -1,6 +1,7 @@
 # Rating Plausibility of Word Senses in Ambiguous Sentences through Narrative Understanding
 
 _Introduction to Natural Language Processing, Summer 2026_
+Fine-tuned Model - https://huggingface.co/yuashi/roberta-word-plausibility
 
 ## Abstract
 
